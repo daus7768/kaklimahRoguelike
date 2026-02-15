@@ -1,27 +1,28 @@
 import React from 'react'
 import {
-  BOARD_SIZE, BOARD_LAYOUT, HOME_POS,
+  BOARD_SIZE, BOARD_LAYOUT,
   HUSIN_SPRITES, LIMAH_SPRITES, POWERUP_SPRITES,
   TEMPAT_SELAMAT_IMG, USOP_WILCHA_IMG, POKOK_IMG,
   FLAG_TOLONG_IMG, BOMOH_FULLBODY_IMG, BOMOH_PENGSAN_IMG,
-  DIR,
+  SELIPAR_JEPUN_IMG, HUSIN_SELIPAR_IMG, KUBUR_IMG,
 } from '../constants'
 import './GameBoard.css'
 
 const TILE_CLASSES = ['grass', 'mud', 'moss', 'dark', 'home', 'tree', 'grave'];
 const COL_LABELS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 
-export default function GameBoard({ state, onMove }) {
+export default function GameBoard({ state }) {
   const {
     player, ghost, usop, carryingUsop, powerups,
     ghostFrozen, ghostConfused, playerAtHome,
     flag, bomoh, bomohDead, limahTargetBomoh, showSmoke,
+    selipar, hasSelipar, extraTrees, homePos,
   } = state;
 
   const renderTile = (row, col) => {
     const tileType = BOARD_LAYOUT[row][col];
     const tileClass = TILE_CLASSES[tileType] || 'grass';
-    const isHomeTile = row === HOME_POS.row && col === HOME_POS.col;
+    const isHomeTile = homePos && row === homePos.row && col === homePos.col;
     const isObstacle = tileType === 5;
     const isEven = (row + col) % 2 === 0;
 
@@ -39,8 +40,20 @@ export default function GameBoard({ state, onMove }) {
           </div>
         )}
 
-        {/* Grave decoration */}
-        {tileType === 6 && <div className="grave-marker">✝</div>}
+        {/* Kubur on brown (mud) tiles */}
+        {tileType === 1 && (
+          <div className="kubur-decoration">
+            <img src={KUBUR_IMG} alt="Kubur" className="kubur-img" />
+          </div>
+        )}
+
+
+        {/* Extra random tree on this green tile */}
+        {extraTrees && extraTrees.some(t => t.row === row && t.col === col) && (
+          <div className="tree-obstacle extra-tree">
+            <img src={POKOK_IMG} alt="Pokok" className="pokok-img" />
+          </div>
+        )}
 
         {/* Tempat Selamat */}
         {isHomeTile && (
@@ -131,6 +144,15 @@ export default function GameBoard({ state, onMove }) {
             </div>
           ))}
 
+          {/* Selipar Jepun on board */}
+          {selipar && renderEntity(selipar, 'selipar', (
+            <div className="selipar-wrapper">
+              <img src={SELIPAR_JEPUN_IMG} alt="Selipar Jepun" className="selipar-sprite" />
+              <div className="entity-shadow" />
+              <div className="selipar-glow" />
+            </div>
+          ))}
+
           {/* Alive Bomoh */}
           {bomoh && renderEntity(bomoh, 'bomoh', (
             <div className="bomoh-wrapper">
@@ -173,8 +195,8 @@ export default function GameBoard({ state, onMove }) {
 
           {/* Player (Husin) */}
           {renderEntity(player, 'player', (
-            <div className={`player-wrapper ${playerAtHome ? 'at-home' : ''} ${carryingUsop ? 'carrying' : ''}`}>
-              <img src={HUSIN_SPRITES[player.dir]} alt="Husin" className="player-sprite" />
+            <div className={`player-wrapper ${playerAtHome ? 'at-home' : ''} ${carryingUsop ? 'carrying' : ''} ${hasSelipar ? 'holding-selipar' : ''}`}>
+              <img src={hasSelipar ? HUSIN_SELIPAR_IMG : HUSIN_SPRITES[player.dir]} alt="Husin" className="player-sprite" />
               <div className="entity-shadow player-shadow" />
               {playerAtHome && <div className="shield-effect" />}
               {carryingUsop && (
@@ -187,13 +209,6 @@ export default function GameBoard({ state, onMove }) {
         </div>
       </div>
 
-      {/* Mobile D-Pad */}
-      <div className="dpad">
-        <button className="dpad-btn dpad-up" onClick={() => onMove(DIR.UP)}>▲</button>
-        <button className="dpad-btn dpad-left" onClick={() => onMove(DIR.LEFT)}>◀</button>
-        <button className="dpad-btn dpad-right" onClick={() => onMove(DIR.RIGHT)}>▶</button>
-        <button className="dpad-btn dpad-down" onClick={() => onMove(DIR.DOWN)}>▼</button>
-      </div>
     </div>
   );
 }
